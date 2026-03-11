@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Sales Performance Dashboard | Marketing Analytics</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080c14;
+    --surface: #0d1320;
+    --surface2: #111827;
+    --border: rgba(255,255,255,0.06);
+    --accent: #00e5ff;
+    --accent2: #7c3aed;
+    --accent3: #f59e0b;
+    --green: #10b981;
+    --red: #ef4444;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --card-glow: rgba(0,229,255,0.04);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Ambient background */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -200px; left: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(0,229,255,0.05) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -200px; right: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(124,58,237,0.05) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* HEADER */
+  header {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(8,12,20,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 64px;
+  }
+
+  .logo {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .logo-dot {
+    width: 10px; height: 10px;
+    background: var(--accent);
+    border-radius: 50%;
+    box-shadow: 0 0 12px var(--accent);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.6; transform: scale(0.8); }
+  }
+  .logo-text {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 16px;
+    letter-spacing: 0.05em;
+    color: #fff;
+  }
+  .logo-sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .header-right {
+    display: flex; align-items: center; gap: 20px;
+  }
+  .live-badge {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(16,185,129,0.1);
+    border: 1px solid rgba(16,185,129,0.3);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--green);
+  }
+  .live-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse 1.5s infinite;
+  }
+  .period-select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    padding: 6px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    outline: none;
+  }
+  .analyst-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+
+  /* MAIN LAYOUT */
+  .dashboard {
+    padding: 28px 32px;
+    max-width: 1600px;
+    margin: 0 auto;
+    position: relative; z-index: 1;
+  }
+
+  /* PAGE TITLE */
+  .page-title-row {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    margin-bottom: 28px;
+  }
+  .page-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    color: #fff;
+    line-height: 1;
+  }
+  .page-title span { color: var(--accent); }
+  .page-subtitle {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+  .last-updated {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-align: right;
+  }
+
+  /* KPI ROW */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, border-color 0.2s;
+    animation: fadeUp 0.5s ease both;
+  }
+  .kpi-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(0,229,255,0.2);
+  }
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent-color, var(--accent));
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .kpi-card:nth-child(1) { animation-delay: 0.0s; }
+  .kpi-card:nth-child(2) { animation-delay: 0.08s; }
+  .kpi-card:nth-child(3) { animation-delay: 0.16s; }
+  .kpi-card:nth-child(4) { animation-delay: 0.24s; }
+  .kpi-card:nth-child(5) { animation-delay: 0.32s; }
+
+  .kpi-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .kpi-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 26px;
+    font-weight: 800;
+    color: #fff;
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+  .kpi-delta {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 20px;
+  }
+  .kpi-delta.up {
+    background: rgba(16,185,129,0.12);
+    color: var(--green);
+  }
+  .kpi-delta.down {
+    background: rgba(239,68,68,0.12);
+    color: var(--red);
+  }
+  .kpi-icon {
+    position: absolute;
+    top: 18px; right: 18px;
+    font-size: 20px;
+    opacity: 0.15;
+  }
+
+  /* GRID LAYOUT */
+  .grid-2-1 {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .grid-1-1 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .grid-1-1-1 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .grid-3-2 {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  /* CHART CARDS */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px;
+    animation: fadeUp 0.5s ease both;
+    position: relative;
+    overflow: hidden;
+  }
+  .card-glow {
+    position: absolute;
+    top: -80px; right: -80px;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, var(--glow-color, rgba(0,229,255,0.06)) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .card-header {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    margin-bottom: 18px;
+  }
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+  }
+  .card-meta {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .card-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    background: rgba(0,229,255,0.08);
+    color: var(--accent);
+    border: 1px solid rgba(0,229,255,0.15);
+  }
+
+  canvas { max-height: 240px; }
+  .canvas-tall { max-height: 280px !important; }
+
+  /* TABLE */
+  .table-wrapper { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  thead th {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    text-align: left;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  tbody tr {
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+    transition: background 0.15s;
+  }
+  tbody tr:hover { background: rgba(255,255,255,0.02); }
+  tbody td {
+    padding: 10px 12px;
+    font-size: 12px;
+    color: var(--text);
+  }
+  .status-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+  }
+  .status-active { background: rgba(16,185,129,0.12); color: var(--green); }
+  .status-ended { background: rgba(100,116,139,0.12); color: var(--muted); }
+  .status-draft { background: rgba(245,158,11,0.12); color: var(--accent3); }
+
+  /* ROI BAR */
+  .roi-bar-wrapper { display: flex; align-items: center; gap: 8px; }
+  .roi-bar {
+    height: 4px;
+    border-radius: 2px;
+    flex: 1;
+    background: var(--border);
+    overflow: hidden;
+  }
+  .roi-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+  }
+
+  /* MINI METRIC */
+  .mini-metrics {
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .mini-metric {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 14px;
+    background: var(--surface2);
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+  .mini-metric-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .mini-metric-val {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+  }
+  .mini-metric-sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    color: var(--green);
+    margin-top: 1px;
+  }
+
+  /* FUNNEL */
+  .funnel {
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 4px 0;
+  }
+  .funnel-stage {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .funnel-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    width: 100px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+  .funnel-bar-outer {
+    flex: 1;
+    height: 28px;
+    background: var(--surface2);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .funnel-bar-inner {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    padding-left: 10px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: #fff;
+    border-radius: 6px;
+    transition: width 1.2s cubic-bezier(0.16,1,0.3,1);
+  }
+  .funnel-count {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    width: 60px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  /* FOOTER */
+  footer {
+    text-align: center;
+    padding: 28px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    margin-top: 24px;
+  }
+  footer span { color: var(--accent); }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* TABS */
+  .tab-row {
+    display: flex; gap: 4px; margin-bottom: 18px;
+  }
+  .tab {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 6px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    color: var(--muted);
+    transition: all 0.2s;
+  }
+  .tab.active {
+    background: rgba(0,229,255,0.08);
+    border-color: rgba(0,229,255,0.2);
+    color: var(--accent);
+  }
+  .tab:hover:not(.active) {
+    background: var(--surface2);
+    color: var(--text);
+  }
+
+  /* SQL BADGE */
+  .tech-tags {
+    display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px;
+  }
+  .tech-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .tag-sql { background: rgba(245,158,11,0.12); color: var(--accent3); }
+  .tag-powerbi { background: rgba(234,179,8,0.12); color: #eab308; }
+  .tag-excel { background: rgba(16,185,129,0.12); color: var(--green); }
+  .tag-pq { background: rgba(124,58,237,0.12); color: #a78bfa; }
+
+  @media (max-width: 1200px) {
+    .kpi-row { grid-template-columns: repeat(3, 1fr); }
+    .grid-2-1, .grid-3-2 { grid-template-columns: 1fr; }
+    .grid-1-1-1 { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 768px) {
+    .dashboard { padding: 16px; }
+    .kpi-row { grid-template-columns: 1fr 1fr; }
+    .grid-1-1, .grid-1-1-1 { grid-template-columns: 1fr; }
+    header { padding: 0 16px; }
+    .header-right .analyst-tag { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-dot"></div>
+    <div>
+      <div class="logo-text">ANALYTIQ</div>
+      <div class="logo-sub">Sales Performance · Marketing Intelligence</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="live-badge">
+      <div class="live-dot"></div>
+      LIVE DATA
+    </div>
+    <select class="period-select" onchange="updatePeriod(this.value)">
+      <option value="q4">Q4 2024</option>
+      <option value="q3">Q3 2024</option>
+      <option value="q2">Q2 2024</option>
+      <option value="ytd" selected>YTD 2024</option>
+    </select>
+    <div class="analyst-tag">SR. DATA ANALYST · 3 YRS EXP</div>
+  </div>
+</header>
+
+<!-- DASHBOARD BODY -->
+<div class="dashboard">
+
+  <!-- TITLE -->
+  <div class="page-title-row">
+    <div>
+      <div class="page-title">Sales <span>Performance</span> Dashboard</div>
+      <div class="page-subtitle">Marketing campaign analytics · Conversion optimization · ROI tracking</div>
+      <div class="tech-tags">
+        <span class="tech-tag tag-sql">SQL</span>
+        <span class="tech-tag tag-excel">Excel</span>
+        <span class="tech-tag tag-pq">Power Query</span>
+        <span class="tech-tag tag-powerbi">Power BI</span>
+      </div>
+    </div>
+    <div class="last-updated">
+      Last refreshed: <br/>
+      <strong id="ts" style="color:var(--text)">—</strong>
+    </div>
+  </div>
+
+  <!-- KPI CARDS -->
+  <div class="kpi-row">
+    <div class="kpi-card" style="--accent-color: var(--accent);">
+      <div class="kpi-icon">💰</div>
+      <div class="kpi-label">Total Revenue</div>
+      <div class="kpi-value">$4.82M</div>
+      <div class="kpi-delta up">↑ 18.4% YoY</div>
+    </div>
+    <div class="kpi-card" style="--accent-color: var(--green);">
+      <div class="kpi-icon">🎯</div>
+      <div class="kpi-label">Conversion Rate</div>
+      <div class="kpi-value">6.34%</div>
+      <div class="kpi-delta up">↑ 1.2 pts</div>
+    </div>
+    <div class="kpi-card" style="--accent-color: var(--accent2);">
+      <div class="kpi-icon">🖱️</div>
+      <div class="kpi-label">Click-Through Rate</div>
+      <div class="kpi-value">3.87%</div>
+      <div class="kpi-delta up">↑ 0.6 pts</div>
+    </div>
+    <div class="kpi-card" style="--accent-color: var(--accent3);">
+      <div class="kpi-icon">👤</div>
+      <div class="kpi-label">Customer Acq. Cost</div>
+      <div class="kpi-value">$42.10</div>
+      <div class="kpi-delta up">↓ $8.30</div>
+    </div>
+    <div class="kpi-card" style="--accent-color: #ec4899;">
+      <div class="kpi-icon">📈</div>
+      <div class="kpi-label">Campaign ROI</div>
+      <div class="kpi-value">+15.0%</div>
+      <div class="kpi-delta up">↑ from 0%</div>
+    </div>
+  </div>
+
+  <!-- ROW 2: Revenue Trend + Funnel -->
+  <div class="grid-2-1">
+    <div class="card" style="animation-delay:0.1s">
+      <div class="card-glow" style="--glow-color: rgba(0,229,255,0.07)"></div>
+      <div class="card-header">
+        <div>
+          <div class="card-title">Monthly Revenue vs. Target</div>
+          <div class="card-meta">Actual performance against Q targets · Power Query cleaned dataset</div>
+        </div>
+        <div class="card-badge">Revenue</div>
+      </div>
+      <canvas id="revenueChart" class="canvas-tall"></canvas>
+    </div>
+
+    <div class="card" style="animation-delay:0.15s">
+      <div class="card-glow" style="--glow-color: rgba(124,58,237,0.07)"></div>
+      <div class="card-header">
+        <div>
+          <div class="card-title">Conversion Funnel</div>
+          <div class="card-meta">Full-funnel customer journey</div>
+        </div>
+      </div>
+      <div class="funnel" id="funnelContainer">
+        <div class="funnel-stage">
+          <div class="funnel-label">Impressions</div>
+          <div class="funnel-bar-outer">
+            <div class="funnel-bar-inner" style="width:100%;background:linear-gradient(90deg,#00e5ff,#0284c7)">100%</div>
+          </div>
+          <div class="funnel-count">840K</div>
+        </div>
+        <div class="funnel-stage">
+          <div class="funnel-label">Clicks</div>
+          <div class="funnel-bar-outer">
+            <div class="funnel-bar-inner" style="width:52%;background:linear-gradient(90deg,#7c3aed,#6d28d9)">52%</div>
+          </div>
+          <div class="funnel-count">436K</div>
+        </div>
+        <div class="funnel-stage">
+          <div class="funnel-label">Leads</div>
+          <div class="funnel-bar-outer">
+            <div class="funnel-bar-inner" style="width:30%;background:linear-gradient(90deg,#f59e0b,#d97706)">30%</div>
+          </div>
+          <div class="funnel-count">252K</div>
+        </div>
+        <div class="funnel-stage">
+          <div class="funnel-label">Opportunities</div>
+          <div class="funnel-bar-outer">
+            <div class="funnel-bar-inner" style="width:14%;background:linear-gradient(90deg,#10b981,#059669)">14%</div>
+          </div>
+          <div class="funnel-count">117K</div>
+        </div>
+        <div class="funnel-stage">
+          <div class="funnel-label">Converted</div>
+          <div class="funnel-bar-outer">
+            <div class="funnel-bar-inner" style="width:6.3%;background:linear-gradient(90deg,#ec4899,#db2777)">6.3%</div>
+          </div>
+          <div class="funnel-count">53K</div>
+        </div>
+      </div>
+      <div style="margin-top:20px;" class="mini-metrics">
+        <div class="mini-metric">
+          <div>
+            <div class="mini-metric-label">Avg. CTR Benchmark</div>
+            <div class="mini-metric-sub">↑ Above industry 2.4%</div>
+          </div>
+          <div class="mini-metric-val" style="color:var(--accent)">3.87%</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW 3: Channel Performance + Acquisition Cost -->
+  <div class="grid-1-1">
+    <div class="card" style="animation-delay:0.2s">
+      <div class="card-glow" style="--glow-color: rgba(245,158,11,0.06)"></div>
+      <div class="card-header">
+        <div>
+          <div class="card-title">Campaign Channel Performance</div>
+          <div class="card-meta">CTR · Conversion · Spend by channel</div>
+        </div>
+        <div class="card-badge">CTR</div>
+      </div>
+      <canvas id="channelChart"></canvas>
+    </div>
+    <div class="card" style="animation-delay:0.25s">
+      <div class="card-glow" style="--glow-color: rgba(16,185,129,0.06)"></div>
+      <div class="card-header">
+        <div>
+          <div class="card-title">Customer Acquisition Cost Trend</div>
+          <div class="card-meta">CAC reduction after Power Query optimisation</div>
+        </div>
+        <div class="card-badge">CAC</div>
+      </div>
+      <canvas id="cacChart"></canvas>
+    </div>
+  </div>
+
+  <!-- ROW 4: Campaign Table + ROI Breakdown -->
+  <div class="grid-3-2">
+    <div class="card" style="animation-delay:0.3s">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Campaign Performance Summary</div>
+          <div class="card-meta">SQL-joined · Cleaned via Excel Power Query</div>
+        </div>
+      </div>
+
+      <div class="tab-row">
+        <div class="tab active" onclick="switchTab('all', this)">All Campaigns</div>
+        <div class="tab" onclick="switchTab('active', this)">Active</div>
+        <div class="tab" onclick="switchTab('ended', this)">Ended</div>
+      </div>
+
+      <div class="table-wrapper">
+        <table id="campaignTable">
+          <thead>
+            <tr>
+              <th>Campaign</th>
+              <th>Channel</th>
+              <th>Impressions</th>
+              <th>CTR</th>
+              <th>Conv. Rate</th>
+              <th>CAC</th>
+              <th>ROI</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody">
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" style="animation-delay:0.35s">
+      <div class="card-glow" style="--glow-color: rgba(0,229,255,0.06)"></div>
+      <div class="card-header">
+        <div>
+          <div class="card-title">ROI by Campaign</div>
+          <div class="card-meta">Post-optimisation lift · +15% overall</div>
+        </div>
+      </div>
+      <canvas id="roiChart"></canvas>
+    </div>
+  </div>
+
+  <!-- ROW 5: Regional + Product Mix -->
+  <div class="grid-1-1-1">
+    <div class="card" style="animation-delay:0.4s">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Revenue by Region</div>
+          <div class="card-meta">Geographic split</div>
+        </div>
+      </div>
+      <canvas id="regionChart"></canvas>
+    </div>
+    <div class="card" style="animation-delay:0.45s">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Product Category Mix</div>
+          <div class="card-meta">Revenue contribution</div>
+        </div>
+      </div>
+      <canvas id="productChart"></canvas>
+    </div>
+    <div class="card" style="animation-delay:0.5s">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Key Analyst Insights</div>
+          <div class="card-meta">Delivered to stakeholders</div>
+        </div>
+      </div>
+      <div class="mini-metrics">
+        <div class="mini-metric">
+          <div>
+            <div class="mini-metric-label">ROI Improvement</div>
+            <div class="mini-metric-sub">After targeting optimisation</div>
+          </div>
+          <div class="mini-metric-val" style="color:var(--green)">+15%</div>
+        </div>
+        <div class="mini-metric">
+          <div>
+            <div class="mini-metric-label">Dataset Size Cleaned</div>
+            <div class="mini-metric-sub">Power Query transformations</div>
+          </div>
+          <div class="mini-metric-val" style="color:var(--accent)">2.4M</div>
+        </div>
+        <div class="mini-metric">
+          <div>
+            <div class="mini-metric-label">Campaigns Evaluated</div>
+            <div class="mini-metric-sub">Across all channels</div>
+          </div>
+          <div class="mini-metric-val" style="color:var(--accent2)">47</div>
+        </div>
+        <div class="mini-metric">
+          <div>
+            <div class="mini-metric-label">CAC Reduction</div>
+            <div class="mini-metric-sub">vs. prior period baseline</div>
+          </div>
+          <div class="mini-metric-val" style="color:var(--accent3)">↓ 16%</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- FOOTER -->
+<footer>
+  Built with <span>SQL · Excel Power Query · Power BI Methodology</span> ·
+  Senior Data Analyst Portfolio · © 2024 · 3 Years Client Analytics Experience
+</footer>
+
+<script>
+// ─── TIMESTAMP ───────────────────────────────────────────────
+const ts = new Date();
+document.getElementById('ts').textContent = ts.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) + ' · ' + ts.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+
+// ─── CHART DEFAULTS ──────────────────────────────────────────
+Chart.defaults.color = '#64748b';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+Chart.defaults.font.family = "'DM Mono', monospace";
+Chart.defaults.font.size = 11;
+
+const ACCENT = '#00e5ff';
+const ACCENT2 = '#7c3aed';
+const ACCENT3 = '#f59e0b';
+const GREEN = '#10b981';
+const PINK = '#ec4899';
+
+// ─── REVENUE CHART ───────────────────────────────────────────
+new Chart(document.getElementById('revenueChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+    datasets: [
+      {
+        label: 'Actual Revenue',
+        data: [320,295,410,380,460,510,490,570,530,610,680,680],
+        backgroundColor: 'rgba(0,229,255,0.15)',
+        borderColor: ACCENT,
+        borderWidth: 1.5,
+        borderRadius: 4,
+        order: 2
+      },
+      {
+        label: 'Target',
+        data: [300,310,350,360,420,460,470,530,510,580,620,640],
+        type: 'line',
+        borderColor: ACCENT3,
+        borderWidth: 2,
+        borderDash: [5,4],
+        pointRadius: 3,
+        pointBackgroundColor: ACCENT3,
+        fill: false,
+        tension: 0.4,
+        order: 1
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: true,
+    plugins: { legend: { display: true, labels: { boxWidth: 10, padding: 16 } } },
+    scales: {
+      x: { grid: { display: false } },
+      y: {
+        grid: { color: 'rgba(255,255,255,0.04)' },
+        ticks: { callback: v => '$'+v+'K' }
+      }
+    }
+  }
+});
+
+// ─── CHANNEL CHART ───────────────────────────────────────────
+new Chart(document.getElementById('channelChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Email','Google Ads','Social Media','SEO/Organic','Referral','Display Ads'],
+    datasets: [
+      { label: 'CTR %', data: [5.2,4.1,3.8,6.4,2.9,1.6], backgroundColor: 'rgba(0,229,255,0.7)', borderRadius: 4 },
+      { label: 'Conv. Rate %', data: [8.1,6.3,4.7,9.2,5.5,2.1], backgroundColor: 'rgba(124,58,237,0.7)', borderRadius: 4 }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: true,
+    plugins: { legend: { labels: { boxWidth: 10 } } },
+    scales: {
+      x: { grid: { display: false } },
+      y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { callback: v => v+'%' } }
+    }
+  }
+});
+
+// ─── CAC CHART ───────────────────────────────────────────────
+new Chart(document.getElementById('cacChart'), {
+  type: 'line',
+  data: {
+    labels: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+    datasets: [{
+      label: 'CAC ($)',
+      data: [68,65,62,59,57,54,52,49,47,45,44,42],
+      borderColor: GREEN,
+      backgroundColor: 'rgba(16,185,129,0.08)',
+      fill: true,
+      tension: 0.4,
+      pointBackgroundColor: GREEN,
+      pointRadius: 4,
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false } },
+      y: {
+        grid: { color: 'rgba(255,255,255,0.04)' },
+        ticks: { callback: v => '$'+v },
+        reverse: false
+      }
+    }
+  }
+});
+
+// ─── ROI CHART ───────────────────────────────────────────────
+new Chart(document.getElementById('roiChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Email Blast Q1','Google Display','Summer Social','SEO Push','Partner Ref.','Flash Sale','Q4 Launch','Retargeting'],
+    datasets: [{
+      label: 'ROI %',
+      data: [22,11,18,31,9,25,17,14],
+      backgroundColor: [
+        'rgba(0,229,255,0.7)','rgba(124,58,237,0.7)','rgba(245,158,11,0.7)',
+        'rgba(16,185,129,0.7)','rgba(236,72,153,0.7)','rgba(0,229,255,0.7)',
+        'rgba(124,58,237,0.7)','rgba(245,158,11,0.7)'
+      ],
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    maintainAspectRatio: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { callback: v => v+'%' } },
+      y: { grid: { display: false } }
+    }
+  }
+});
+
+// ─── REGION CHART ────────────────────────────────────────────
+new Chart(document.getElementById('regionChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['North America','EMEA','APAC','LATAM','Other'],
+    datasets: [{
+      data: [38,27,21,9,5],
+      backgroundColor: [ACCENT, ACCENT2, ACCENT3, GREEN, PINK],
+      borderWidth: 0,
+      hoverOffset: 8
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: true,
+    cutout: '65%',
+    plugins: {
+      legend: { position: 'bottom', labels: { boxWidth: 10, padding: 12 } }
+    }
+  }
+});
+
+// ─── PRODUCT CHART ───────────────────────────────────────────
+new Chart(document.getElementById('productChart'), {
+  type: 'polarArea',
+  data: {
+    labels: ['Enterprise SaaS','SMB Plans','Add-ons','Services','Licensing'],
+    datasets: [{
+      data: [42,28,14,10,6],
+      backgroundColor: [
+        'rgba(0,229,255,0.5)', 'rgba(124,58,237,0.5)',
+        'rgba(245,158,11,0.5)', 'rgba(16,185,129,0.5)', 'rgba(236,72,153,0.5)'
+      ],
+      borderWidth: 0
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: true,
+    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 10 } } },
+    scales: { r: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { display: false } } }
+  }
+});
+
+// ─── CAMPAIGN TABLE DATA ──────────────────────────────────────
+const campaigns = [
+  { name:'Email Blast Q1',    channel:'Email',      imp:'142K', ctr:'5.2%', conv:'8.1%', cac:'$38', roi:22, pct:70, status:'ended' },
+  { name:'Google Brand Ads',  channel:'Google Ads', imp:'218K', ctr:'4.1%', conv:'6.3%', cac:'$44', roi:11, pct:35, status:'active' },
+  { name:'Summer Social',     channel:'Social',     imp:'310K', ctr:'3.8%', conv:'4.7%', cac:'$52', roi:18, pct:58, status:'active' },
+  { name:'SEO Content Push',  channel:'SEO',        imp:'95K',  ctr:'6.4%', conv:'9.2%', cac:'$29', roi:31, pct:100, status:'active' },
+  { name:'Partner Referral',  channel:'Referral',   imp:'48K',  ctr:'2.9%', conv:'5.5%', cac:'$61', roi:9,  pct:29, status:'ended' },
+  { name:'Flash Sale Display',channel:'Display',    imp:'180K', ctr:'1.6%', conv:'2.1%', cac:'$78', roi:25, pct:80, status:'ended' },
+  { name:'Q4 Product Launch', channel:'Email',      imp:'122K', ctr:'5.8%', conv:'7.9%', cac:'$36', roi:17, pct:55, status:'active' },
+  { name:'APAC Expansion',    channel:'Social',     imp:'74K',  ctr:'3.1%', conv:'4.2%', cac:'$55', roi:14, pct:45, status:'draft' },
+];
+
+function renderTable(filter) {
+  const tbody = document.getElementById('tableBody');
+  const filtered = filter === 'all' ? campaigns : campaigns.filter(c => c.status === filter);
+  tbody.innerHTML = filtered.map(c => `
+    <tr>
+      <td style="font-weight:500;color:#fff">${c.name}</td>
+      <td style="color:var(--muted)">${c.channel}</td>
+      <td>${c.imp}</td>
+      <td style="color:var(--accent)">${c.ctr}</td>
+      <td style="color:var(--green)">${c.conv}</td>
+      <td>${c.cac}</td>
+      <td>
+        <div class="roi-bar-wrapper">
+          <span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--accent);width:32px">${c.roi}%</span>
+          <div class="roi-bar"><div class="roi-bar-fill" style="width:${c.pct}%"></div></div>
+        </div>
+      </td>
+      <td><span class="status-badge status-${c.status}">${c.status}</span></td>
+    </tr>
+  `).join('');
+}
+
+renderTable('all');
+
+function switchTab(filter, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderTable(filter);
+}
+
+// ─── PERIOD SWITCHER ─────────────────────────────────────────
+function updatePeriod(v) {
+  // Simulate data update with flash effect
+  document.querySelectorAll('.kpi-value').forEach(el => {
+    el.style.opacity = '0.3';
+    setTimeout(() => el.style.opacity = '1', 400);
+  });
+}
+</script>
+</body>
+</html>
